@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>优安纳伞业 · 画册管理后台</title>
+  <link rel="stylesheet" href="assets/admin.css?v=20260901k">
+</head>
+<body>
+
+  <!-- 登录 -->
+  <div id="login">
+    <div class="box">
+      <h2>画册管理后台</h2>
+      <p>请输入编辑密码</p>
+      <input type="password" id="pw" placeholder="编辑密码" autocomplete="off">
+      <label class="remember"><input type="checkbox" id="remember"> 记住密码</label>
+      <button id="loginBtn">进入后台</button>
+      <div class="err" id="pwErr"></div>
+    </div>
+  </div>
+
+  <!-- 顶栏 -->
+  <header>
+    <div class="title">优安纳伞业 · 画册后台<small>自由拖拽改位置/大小 · 点「保存」即更新前端</small></div>
+    <div class="spacer"></div>
+    <span id="saveStatus">未修改</span>
+    <button class="btn" id="btnUndo" disabled title="撤销 (Ctrl+Z)">↶ 撤销</button>
+    <button class="btn" id="btnRedo" disabled title="重做 (Ctrl+Y)">↷ 重做</button>
+    <button class="btn" id="btnShare">分享</button>
+    <button class="btn" id="btnExport">导出源文件</button>
+    <button class="btn" id="btnPdf">导出 PDF</button>
+    <button class="btn" id="btnImport">导入</button>
+    <button class="btn" id="btnRestore" title="用线上已发布内容覆盖当前后台">恢复线上内容</button>
+    <button class="btn primary" id="btnSave">保存</button>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <h3>页面顺序（可拖拽）</h3>
+      <div class="sidebar-actions">
+        <button class="btn-text" id="resetTplBtn" title="恢复为默认 9 页模板">恢复默认 9 页模板</button>
+      </div>
+      <div class="add-menu" id="addMenu"></div>
+      <div id="pageList"></div>
+    </aside>
+    <section class="editor" id="editor"></section>
+    <aside class="props-panel" id="edProps"></aside>
+  </main>
+
+  <input type="file" id="fileInput" accept="image/*" style="display:none">
+  <input type="file" id="importInput" accept="application/json,.json" style="display:none">
+
+  <!-- 分享弹窗 -->
+  <div id="shareModal" class="modal">
+    <div class="modal-box">
+      <h3>分享 / 发布画册</h3>
+      <p class="m-hint">① <strong>当前修改的分享短链</strong>（推荐微信转发）：内容已压缩进网址，客人打开就是你现在的最新版，<span class="warn">无需我重新部署</span>。图片请用外链网址，否则链接过长会被微信截断。</p>
+      <div class="share-row">
+        <input type="text" id="shareUrl" readonly>
+        <button class="btn primary" id="copyShare">复制</button>
+      </div>
+      <p class="m-hint">② <strong>稳定的二维码 / 主链接（可永久印刷）</strong>：指向固定地址 <code>album.html</code>。后台点「保存」即把最新内容推送到云端，客人扫<strong>同一个码</strong>永远看到最新版，<strong>无需重新部署、无需换码</strong>。前提：先在下方③填写云端同步端点并测试连接。</p>
+      <div class="cloud-box">
+        <p class="m-hint">③ <strong>云端同步端点</strong>（让二维码永久自动更新）：粘贴腾讯云 CloudBase 云函数的 <strong>HTTP 访问服务地址</strong>（在云函数「触发管理」里复制），可选填令牌（与云函数环境变量 ALBUM_TOKEN 一致）。填好后点「测试连接」自检。</p>
+        <div class="cloud-row">
+          <input type="text" id="cloudUrl" placeholder="https://xxx.ap-shanghai.app.tcloudbase.com/album-content">
+        </div>
+        <div class="cloud-row">
+          <input type="text" id="cloudToken" placeholder="令牌（可选，留空表示不校验）">
+          <button class="btn" id="cloudTest">测试连接</button>
+        </div>
+        <div class="m-tip" id="cloudStatus"></div>
+      </div>
+      <div class="cloud-box">
+        <p class="m-hint">④ <strong>自部署观看域名（WhatsApp 最佳兼容）</strong>：把「独立画册 youanna-album.html」部署到 Netlify / Vercel / GitHub Pages / 您的服务器后，把得到的网址填在这里（例如 <code>https://xxx.netlify.app/youanna-album.html</code>）。此后「生成分享二维码」将指向该域名——它是正规托管地址，<strong>微信与 WhatsApp 都能直接扫开</strong>，彻底避开云端网关域名被拦截的问题。</p>
+        <div class="cloud-row">
+          <input type="text" id="customDomain" placeholder="https://您的域名/youanna-album.html（部署后填写）">
+          <button class="btn" id="saveCustomDomain">保存</button>
+        </div>
+        <div class="m-tip" id="customDomainStatus"></div>
+      </div>
+      <p class="m-hint">💡 <strong>临时给客人看最新版</strong>：不想等部署的话，用上方①的分享短链——点「保存」后会自动复制，直接发微信给客人，点开即你刚改的版本。</p>
+      <div class="m-actions">
+        <button class="btn" id="genShort">生成可转发短链</button>
+        <button class="btn" id="genQR">生成分享二维码</button>
+        <button class="btn" id="shareStandalone">分享编辑版（发文件）</button>
+        <a class="btn" id="openShare" target="_blank" rel="noopener">打开预览</a>
+        <button class="btn" id="closeShare">关闭</button>
+      </div>
+      <div id="qrWrap" style="display:none">
+        <div id="qrcodeBox" class="qr-box-wrap"></div>
+        <div class="m-actions" style="justify-content:center">
+          <button class="btn" id="downloadQR">下载二维码 PNG</button>
+        </div>
+      </div>
+      <div class="m-tip" id="copyTip"></div>
+    </div>
+  </div>
+
+  <script src="assets/lz-string.min.js"></script>
+  <script src="assets/qrcode.min.js"></script>
+  <script src="assets/admin-default.js?v=20260903e"></script>
+  <script src="assets/admin.js?v=20260904a"></script>
+</body>
+</html>
