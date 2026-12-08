@@ -221,3 +221,39 @@ main { flex: 1; display: flex; min-height: 0; }
 
 /* 色块 / 按钮 编辑态 */
 .ed-btn-label { pointer-events: none; user-select: none; }
+
+
+/* 表格元素：编辑态 */
+.ed-el .ed-table-wrap { position:absolute; inset:0; overflow:hidden; }
+.ed-el .ed-table { table-layout:fixed; }
+.ed-el .ed-table td { outline:none; }
+.ed-el .ed-table td.editing { outline:1.5px solid var(--accent); background:rgba(201,162,75,.12); cursor:text; }
+.ed-el .ed-table-hint { position:absolute; right:-7px; bottom:-7px; padding:2px 6px; border-radius:6px; background:var(--accent); color:#1a1206; font-size:11px; white-space:nowrap; z-index:9; pointer-events:none; }
+
+/* 表格 v2：单元格选中 + 行列/底色工具条 */
+.ed-el .ed-table td.sel-cell { outline:2px solid #3b82f6; outline-offset:-2px; box-shadow: inset 0 0 0 2px rgba(59,130,246,.35); }
+.tb-ops { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 10px; }
+.tb-ops .mini { font-size:12px; padding:5px 8px; border-radius:7px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+.tb-ops .mini:hover { border-color:var(--accent); color:var(--accent); }
+.tb-ops .mini.danger { color:#e06c75; border-color:#5a2f34; }
+.tb-ops .mini.danger:hover { border-color:#e06c75; }
+.tb-cur { font-size:12px; color:var(--muted); }
+
+/* 表格「对着线调」：悬停/拖拽时的蓝色参考线 + 数值气泡（Excel 手感） */
+.tb-guide { position:fixed; z-index:99998; background:#2b7fff; border-radius:2px; pointer-events:none; display:none; box-shadow:0 0 0 1px rgba(43,127,255,.35), 0 0 8px rgba(43,127,255,.55); }
+.tb-tip { position:fixed; z-index:99999; padding:3px 7px; border-radius:6px; background:#0b1b2b; color:#fff; font-size:11px; line-height:1.4; font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none; display:none; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+
+/* 跨页复制/粘贴：轻提示 + 剪贴板有货时的高亮 */
+.ed-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 14px);
+  z-index: 100000; max-width: 80vw;
+  padding: 9px 15px; border-radius: 9px;
+  background: rgba(11, 27, 43, .96); color: #eaf1f8;
+  border: 1px solid #2b7fff; font-size: 12.5px; line-height: 1.5;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  opacity: 0; visibility: hidden; transition: opacity .18s ease, transform .18s ease, visibility .18s;
+  pointer-events: none;
+}
+.ed-toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+button.mini.clip-ready { border-color: #2b7fff !important; color: #cfe4ff !important; }
+button.mini.clip-ready::after { content: "•"; color: #2b7fff; margin-left: 3px; }
