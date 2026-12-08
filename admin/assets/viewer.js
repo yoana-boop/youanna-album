@@ -70,7 +70,7 @@
   // 元素定位（百分比坐标 + 旋转 + 层级）。字号缩放交由 CSS calc(var(--ch)) 处理，兼容微信 X5。
   function posStyle(el) {
     var s = "left:" + (el.x || 0) + "%;top:" + (el.y || 0) + "%;width:" + (el.w || 20) + "%;";
-    if (el.type === "image" || el.type === "rect" || el.type === "button") {
+    if (el.type === "image" || el.type === "rect" || el.type === "button" || el.type === "table") {
       // 图片/色块/按钮：固定高度，避免比例失控
       s += "height:" + (el.h || 20) + "%;";
     } else if (el.type === "text") {
@@ -116,6 +116,47 @@
             "</div>"
           : '<span class="ph-label">图片</span>';
         return '<div class="el el-img" style="' + posStyle(el) + '">' + inner + "</div>";
+      }
+      if (el.type === "table") {
+        var trows = Math.max(1, Math.min(30, parseInt(el.rows, 10) || 3));
+        var tcols = Math.max(1, Math.min(12, parseInt(el.cols, 10) || 3));
+        var tcells = Array.isArray(el.cells) ? el.cells : [];
+        var tcolW = Array.isArray(el.colW) ? el.colW.slice(0, tcols) : [];
+        var trowH = Array.isArray(el.rowH) ? el.rowH.slice(0, trows) : [];
+        var tbg = Array.isArray(el.bgc) ? el.bgc : [];
+        var _i;
+        while (tcolW.length < tcols) tcolW.push(1);
+        while (trowH.length < trows) trowH.push(1);
+        for (_i = 0; _i < tcolW.length; _i++) tcolW[_i] = Math.max(0.2, parseFloat(tcolW[_i]) || 1);
+        for (_i = 0; _i < trowH.length; _i++) trowH[_i] = Math.max(0.2, parseFloat(trowH[_i]) || 1);
+        var _cwSum = 0, _rhSum = 0;
+        for (_i = 0; _i < tcols; _i++) _cwSum += tcolW[_i];
+        for (_i = 0; _i < trows; _i++) _rhSum += trowH[_i];
+        if (!(_cwSum > 0)) _cwSum = tcols;
+        if (!(_rhSum > 0)) _rhSum = trows;
+        var tfs = "calc(var(--ch, 600px) * " + ((el.fontSize || 2.6) / 100).toFixed(4) + ")";
+        var tcolor = el.color || "#ffffff";
+        var tbc = el.borderColor || "#8a94a3";
+        var talign = el.align || "center";
+        var theadbg = el.headerBg || "rgba(255,255,255,.10)";
+        var th = '<table style="width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-size:' + tfs + ";color:" + tcolor + ";text-align:" + talign + ';">';
+        th += "<colgroup>";
+        for (var _c = 0; _c < tcols; _c++) th += '<col style="width:' + (tcolW[_c] / _cwSum * 100).toFixed(3) + '%">';
+        th += "</colgroup>";
+        for (var tr = 0; tr < trows; tr++) {
+          th += '<tr style="height:' + (trowH[tr] / _rhSum * 100).toFixed(3) + '%">';
+          for (var tc = 0; tc < tcols; tc++) {
+            var isH = el.header && tr === 0;
+            var tv = (tcells[tr] && tcells[tr][tc] != null) ? String(tcells[tr][tc]) : (isH ? ("列 " + (tc + 1)) : "");
+            var tcbg = (tbg[tr] && tbg[tr][tc]) ? String(tbg[tr][tc]) : (isH ? theadbg : "");
+            var tcs = "border:1px solid " + tbc + ";padding:0.35em 0.5em;overflow:hidden;word-break:break-word;vertical-align:middle;" +
+              ((isH || (el.headCol && tc === 0)) ? "font-weight:800;" : "") + (tcbg ? "background:" + tcbg + ";" : "");
+            th += '<td style="' + tcs + '">' + esc(tv) + "</td>";
+          }
+          th += "</tr>";
+        }
+        th += "</table>";
+        return '<div class="el el-table" style="' + posStyle(el) + '">' + th + "</div>";
       }
       if (el.type === "rect") {
         var radius = el.radius ? "border-radius:" + el.radius + "px;" : "";
