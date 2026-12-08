@@ -802,9 +802,22 @@
       return elMarkup(el, isSelected(el.id) ? " selected" : "");
     }).join("");
 
+    // 顶部目录占位条：与前端画册 #toc 一致，让排版时能看到目录实际占用的顶部区域，避免内容（如规格表首行）被压住
+    var tocHtml = "";
+    var _seenToc = {};
+    (content.pages || []).forEach(function (pg, i) {
+      var zh = pg.nav && pg.nav.zh;
+      if (!zh || _seenToc[zh]) return;
+      _seenToc[zh] = 1;
+      var en = (pg.nav && pg.nav.en) || zh;
+      var cur = (i === selected) ? " active" : "";
+      tocHtml += '<div class="ed-toc-item' + cur + '"><span class="t-zh">' + esc(zh) + '</span><span class="t-en">' + esc(en) + '</span></div>';
+    });
+    tocHtml = '<div class="ed-toc">' + tocHtml + '</div>';
+
     var canvasW = Math.round(760 * edZoom);
     var canvas = '<div class="ed-canvas-wrap"><div class="ed-canvas" id="edCanvas" style="width:' + canvasW + 'px;max-width:none;background:' + esc(p.bg || "#0d1b2a") + '">' +
-      elsHtml + '<div class="ed-guides" id="edGuides"></div>' +
+      elsHtml + tocHtml + '<div class="ed-guides" id="edGuides"></div>' +
       '</div></div>';
 
     ed.innerHTML = tools + canvas;
