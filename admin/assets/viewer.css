@@ -1,0 +1,115 @@
+/* ===== 优安纳伞业 H5 电子画册 · 分享端样式（横屏优先 / 微信兼容 / 防闪屏） ===== */
+:root {
+  --primary: #13283f;
+  --accent: #c9a24b;
+  --ink: #f4efe6;
+  --muted: rgba(244, 239, 230, 0.74);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  color: var(--ink);
+  /* 标准黑体字体栈：仅内置系统字体，不引入外部艺术字体 */
+  font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 舞台：固定铺满视口（尺寸由 JS 计算，兼容微信 X5），画布由 JS 居中缩放 */
+#stage {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
+  touch-action: none;
+}
+.fit { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+/* 承载层：强制横屏——始终旋转 90° 填满物理横屏（不依赖方向检测，根治微信/X5 横屏视口不翻转） */
+.rotor {
+  position: fixed; top: 0; left: 0;
+  width: 100vh; height: 100vw;
+  transform-origin: 0 0;
+  transform: rotate(90deg) translateY(-100vw);
+  overflow: hidden;
+}
+.canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--primary);
+  overflow: hidden;
+}
+
+/* 自由画布页面：元素绝对定位，基础淡入淡出平滑翻页（无悬浮/弹窗/复杂遮罩） */
+.page {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateX(5%);
+  pointer-events: none;
+  transition: opacity .5s ease, transform .5s ease;
+  overflow: hidden;
+}
+.page.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+.page.prev { transform: translateX(-5%); }
+.page.next { transform: translateX(5%); }
+
+/* 画布元素（单页图文层级 ≤ 2：背景 + 内容） */
+.el { position: absolute; }
+.el-img { border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.06); }
+.el-img img { border-radius: 6px; }
+.el-img .img-wrap { width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
+.el-text { display: flex; flex-direction: column; justify-content: flex-start; pointer-events: none; overflow: visible; }
+.el-zh { word-break: break-word; }
+.el-en { margin-top: .3em; opacity: .82; letter-spacing: .02em; font-weight: 300; word-break: break-word; overflow-wrap: break-word; }
+
+/* 占位提示 */
+.ph-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(244,239,230,.5); font-size: 14px; letter-spacing: .1em; }
+
+/* 导航（基础、无悬浮特效） */
+/* UI 叠层：包含翻页按钮/页码/圆点，与舞台同步旋转；自身不接收点击，仅按钮可点 */
+/* UI 叠层：与 rotor 同步旋转 90°（同一坐标系），翻页按钮/页码/圆点在物理横屏下均正立 */
+#ui {
+  position: fixed; top: 0; left: 0;
+  width: 100vh; height: 100vw;
+  transform-origin: 0 0;
+  transform: rotate(90deg) translateY(-100vw);
+  pointer-events: none; z-index: 15;
+}
+#nav { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 10px; z-index: 20; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(244,239,230,.3); cursor: pointer; transition: background .3s, transform .3s; }
+.dot.active { background: var(--accent); transform: scale(1.3); }
+#arrows { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; z-index: 10; pointer-events: none; }
+.arrow { pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(244,239,230,.3); background: rgba(0,0,0,.25); color: var(--ink); font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .3s; }
+.arrow:hover { background: rgba(201,162,75,.4); }
+.page-no { position: absolute; top: 12px; right: 14px; font-size: 13px; color: var(--muted); letter-spacing: .1em; z-index: 20; }
+
+/* 顶部目录导航：插在画布内、贴画布顶部；画布始终正立，故目录条恒在物理正上方 */
+#toc { position: absolute; top: 0; left: 0; right: 0; z-index: 25; display: flex; flex-direction: row; align-items: stretch; gap: 2px; padding: 4px 6px; background: rgba(8,16,26,.82); overflow-x: auto; -webkit-overflow-scrolling: touch; pointer-events: auto; }
+#toc::-webkit-scrollbar { height: 0; }
+.toc-item { flex: 1 0 auto; min-width: 60px; min-height: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 5px; cursor: pointer; border-radius: 6px; color: var(--muted); white-space: nowrap; transition: background .2s, color .2s; }
+.toc-item .t-zh { font-size: calc(var(--ch, 600px) * 0.026); font-weight: 700; line-height: 1.1; }
+.toc-item .t-en { font-size: calc(var(--ch, 600px) * 0.015); font-weight: 300; letter-spacing: .02em; opacity: .82; margin-top: 2px; }
+.toc-item.active { background: rgba(201,162,75,.18); color: var(--accent); }
+.toc-item:active { background: rgba(201,162,75,.32); }
+
+/* 竖屏提示：顶部小条，不遮挡画册内容。强制横屏模式下由纯 CSS 媒体查询控制显隐：
+   普通浏览器竖屏显示「请横屏」引导；微信/X5 对 orientation 媒体查询不可靠时可能不显示，
+   但画布已按横屏铺满，用户横过来即完整可见，无需提示亦可。 */
+#rotate {
+  position: absolute; top: 0; left: 0; right: 0;
+  z-index: 80; display: none; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 14px;
+  background: rgba(201, 162, 75, .94); color: #1a1206;
+  font-size: 14px; font-weight: 700; letter-spacing: .04em;
+  box-shadow: 0 2px 10px rgba(0,0,0,.3);
+}
+#rotate .ico { font-size: 1.2em; }
+/* 视口高>宽（竖屏）时显示提示条引导横屏；横屏隐藏。JS 不再控制 .show */
+@media (orientation: portrait) { #rotate { display: flex; } }
