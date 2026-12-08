@@ -257,3 +257,16 @@ main { flex: 1; display: flex; min-height: 0; }
 .ed-toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 button.mini.clip-ready { border-color: #2b7fff !important; color: #cfe4ff !important; }
 button.mini.clip-ready::after { content: "•"; color: #2b7fff; margin-left: 3px; }
+
+/* 后台预览顶部目录占位条：模拟前端 #toc 顶部导航，帮助排版时避开被压区域；不拦截编辑点击 */
+.ed-toc {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 900;
+  display: flex; flex-direction: row; align-items: stretch; gap: 0.3cqh;
+  height: 9cqh; padding: 0.8cqh 1cqh; box-sizing: border-box;
+  background: rgba(8,16,26,.82); border-bottom: 1px solid rgba(201,162,75,.55);
+  overflow: hidden; pointer-events: none;
+}
+.ed-toc-item { flex: 1 0 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8b98a8; }
+.ed-toc-item.active { color: #c9a24b; }
+.ed-toc-item .t-zh { font-size: 2.6cqh; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.ed-toc-item .t-en { font-size: 1.5cqh; font-weight: 300; letter-spacing: .02em; opacity: .82; margin-top: 0.4cqh; white-space: nowrap; }
